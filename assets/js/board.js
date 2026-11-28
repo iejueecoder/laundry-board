@@ -3,12 +3,41 @@
 // Proses: Update warna kad, teks status, dan butang tindakan tanpa refresh
 
 document.addEventListener("DOMContentLoaded", function() {
-    // Panggil kali pertama
+    // 1. Papar Toast jika ada mesej dari URL (contoh: selepas claim/end session)
+    checkUrlMessages();
+
+    // 2. Panggil API kali pertama
     fetchBoardData();
 
-    // Set interval setiap 15 saat
+    // 3. Set interval setiap 15 saat
     setInterval(fetchBoardData, 15000);
 });
+
+function checkUrlMessages() {
+    const urlParams = new URLSearchParams(window.location.search);
+    
+    if (urlParams.has('msg')) {
+        const msg = urlParams.get('msg');
+        if (msg === 'claimed') {
+            showToast('Machine claimed successfully!', 'success');
+        } else if (msg === 'session_ended') {
+            showToast('Session ended successfully!', 'success');
+        } else if (msg === 'issue_reported') {
+            showToast('Issue reported successfully!', 'success');
+        }
+    }
+
+    if (urlParams.has('error')) {
+        const error = urlParams.get('error');
+        if (error === 'unavailable') {
+            showToast('Machine is not available or already in use.', 'error');
+        } else if (error === 'already_have_session') {
+            showToast('You already have an active session.', 'error');
+        } else {
+            showToast('An error occurred. Please try again.', 'error');
+        }
+    }
+}
 
 function fetchBoardData() {
     // Pastikan path ini betul mengikut folder projek anda
@@ -78,6 +107,12 @@ function fetchBoardData() {
         })
         .catch(error => {
             console.error('Error fetching board data:', error);
-            document.getElementById('board-container').innerHTML = '<p style="color:red;">Failed to load machines. Please refresh.</p>';
+            // Guna Toast untuk error (Langkah 4)
+            showToast('Failed to connect to the server. Please refresh.', 'error');
+            
+            const container = document.getElementById('board-container');
+            if (container) {
+                container.innerHTML = '<p style="color:red; text-align:center;">Failed to load data.</p>';
+            }
         });
 }

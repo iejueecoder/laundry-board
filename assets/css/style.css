@@ -65,4 +65,114 @@ a:hover { text-decoration: underline; }
 .btn-end:hover { background-color: #c0392b; text-decoration: none; }
 
 /* 7. FOOTER */
-footer { text-align: center; padding: 20px; color: #7f8c8d; font-size: 13px; margin-top: 50px; border-top: 1px solid #ddd; }
+footer { text-align: center; padding: 20px; color: #7f8c8d; font-size: 13px; margin-top: 50px; border-top: 1px solid #ddd; }/* =========================================================
+   
+8. RESPONSIVE DESIGN (MEDIA QUERIES)
+   ========================================================= */
+
+/* Untuk Tablet & Mobile (Skrin bawah 768px) */
+@media screen and (max-width: 768px) {
+    /* Navbar */
+    .navbar {
+        flex-direction: column;
+        padding: 15px;
+        gap: 15px;
+    }
+    
+    .nav-links {
+        flex-direction: column;
+        width: 100%;
+        gap: 10px;
+    }
+    
+    .nav-links a {
+        width: 100%;
+        text-align: center;
+        display: block;
+        background-color: #34495e; /* Bagi nampak macam butang */
+    }
+
+    .user-info {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* Auth Cards (Login/Register) */
+    .auth-wrapper {
+        padding: 10px;
+    }
+
+    .auth-card {
+        padding: 25px 20px;
+    }
+
+    /* Machine Board Grid */
+    .board-grid {
+        grid-template-columns: 1fr; /* 1 column penuh untuk mobile */
+    }
+
+    /* Admin Tables (Supaya tak pecah skrin) */
+    .table-responsive {
+        padding: 10px;
+        width: 100%;
+        overflow-x: auto; /* Boleh swipe ke kiri/kanan */
+    }
+    
+    table {
+        min-width: 600px; /* Paksa table kekal lebar supaya tak nampak sesak */
+    }
+
+    /* Header Text */
+    h2 {
+        font-size: 22px;
+    }
+}
+
+/* Untuk Skrin sangat kecil (Mobile) */
+@media screen and (max-width: 480px) {
+    .container {
+        padding: 0 10px;
+    }
+    
+    .machine-card h3 {
+        font-size: 18px;
+    }
+}
+
+/* =========================================================
+   9. TOAST NOTIFICATION
+   ========================================================= */
+#toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.toast {
+    background-color: #333;
+    color: white;
+    padding: 15px 25px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.3s, transform 0.3s;
+    min-width: 250px;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Warna ikut status */
+.toast.success { border-left: 5px solid #2ecc71; }
+.toast.error { border-left: 5px solid #e74c3c; }
+.toast.info { border-left: 5px solid #3498db; }
