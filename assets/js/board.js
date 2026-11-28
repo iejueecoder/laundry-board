@@ -1,55 +1,3 @@
-
-<<<<<<< HEAD
-document.addEventListener("DOMContentLoaded", function() {
-    // 1. Papar Toast jika ada mesej dari URL (contoh: selepas claim/end session)
-    checkUrlMessages();
-
-    // 2. Panggil API kali pertama
-    fetchBoardData();
-
-    // 3. Set interval setiap 15 saat
-    setInterval(fetchBoardData, 15000);
-});
-
-function checkUrlMessages() {
-    const urlParams = new URLSearchParams(window.location.search);
-    
-    if (urlParams.has('msg')) {
-        const msg = urlParams.get('msg');
-        if (msg === 'claimed') {
-            showToast('Machine claimed successfully!', 'success');
-        } else if (msg === 'session_ended') {
-            showToast('Session ended successfully!', 'success');
-        } else if (msg === 'issue_reported') {
-            showToast('Issue reported successfully!', 'success');
-        }
-    }
-
-    if (urlParams.has('error')) {
-        const error = urlParams.get('error');
-        if (error === 'unavailable') {
-            showToast('Machine is not available or already in use.', 'error');
-        } else if (error === 'already_have_session') {
-            showToast('You already have an active session.', 'error');
-        } else {
-            showToast('An error occurred. Please try again.', 'error');
-        }
-    }
-}
-
-function fetchBoardData() {
-    // Pastikan path ini betul mengikut folder projek anda
-    fetch('/laundry-board/api/board.php')
-        .then(response => {
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-            return response.json();
-        })
-        .then(data => {
-            const container = document.getElementById('board-container');
-            if (!container) return; // Kalau bukan kat page board, stop.
-=======
 // Data masuk: JSON dari api/board.php
 // DOM terlibat: #board-container, #board-message
 // Proses: Update status mesin dan butang Claim / End Session.
@@ -66,7 +14,6 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 let boardLoading = false;
->>>>>>> 3990a865df7c3196213d8c4f5b7f301e898ec32e
 
 async function fetchBoardData() {
 
@@ -77,26 +24,11 @@ async function fetchBoardData() {
 
     boardLoading = true;
 
-<<<<<<< HEAD
-            // Masukkan HTML ke dalam DOM
-            container.innerHTML = html;
-        })
-        .catch(error => {
-            console.error('Error fetching board data:', error);
-            // Guna Toast untuk error (Langkah 4)
-            showToast('Failed to connect to the server. Please refresh.', 'error');
-            
-            const container = document.getElementById('board-container');
-            if (container) {
-                container.innerHTML = '<p style="color:red; text-align:center;">Failed to load data.</p>';
-            }
-=======
     try {
 
         const response = await fetch("api/board.php", {
             cache: "no-store",
             credentials: "same-origin"
->>>>>>> 3990a865df7c3196213d8c4f5b7f301e898ec32e
         });
 
         if (response.status === 401) {
