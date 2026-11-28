@@ -1,19 +1,28 @@
 <?php
-// Data masuk: none (config sahaja)
-// Table terlibat: none (sambungan sahaja)
-// Redirect: none (fail ni di-include oleh fail lain)
 
-$host = 'localhost';
-$user = 'root';
-$pass = '';
-$db   = 'kolej_laundry';
+// Load database configuration.
+$config = require __DIR__ . '/config.local.php';
 
-$conn = new mysqli($host, $user, $pass, $db);
+// Enable MySQLi exception handling.
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-if ($conn->connect_error) {
-    die('DB connection failed: ' . $conn->connect_error);
+try {
+    // Establish database connection.
+    $conn = new mysqli(
+        $config['host'],
+        $config['username'],
+        $config['password'],
+        $config['database'],
+        $config['port']
+    );
+
+    // Set character encoding.
+    $conn->set_charset('utf8mb4');
+
+} catch (mysqli_sql_exception $e) {
+    // Log technical errors without exposing credentials.
+    error_log($e->getMessage());
+
+    http_response_code(500);
+    exit('Database connection failed.');
 }
-
-// Set charset untuk elak isu karakter
-$conn->set_charset('utf8mb4');
-?>
