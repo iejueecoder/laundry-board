@@ -1,6 +1,6 @@
 // Data masuk: JSON dari api/board.php
 // DOM terlibat: #board-container
-// Proses: Update warna kad dan teks status tanpa refresh
+// Proses: Update warna kad, teks status, dan butang tindakan tanpa refresh
 
 document.addEventListener("DOMContentLoaded", function() {
     // Panggil kali pertama
@@ -26,7 +26,7 @@ function fetchBoardData() {
             let html = '';
 
             data.forEach(machine => {
-                // Tentukan class dan teks status
+                // Tentukan class dan teks status asas
                 let statusClass = 'status-available';
                 let statusText = 'Available';
                 let btnHtml = '';
@@ -45,14 +45,30 @@ function fetchBoardData() {
                     statusText = 'Overdue (' + machine.student_name + ')';
                 }
                 
-                // (Untuk demo ni, kita cuma display status. Butang Claim/End akan diuruskan oleh Ahli C di board.php)
-                // Anda boleh tambah butang kat sini nanti jika perlu
+                // ==========================================
+                // LOGIK BUTANG (CLAIM / IN USE)
+                // ==========================================
+                if (machine.machine_status === 'available' && !machine.session_status) {
+                    // Jika mesin available dan tiada sesi aktif, tunjuk butang Claim
+                    btnHtml = `
+                        <form action="claim.php" method="POST" style="margin-top: 15px; margin-bottom: 0;">
+                            <input type="hidden" name="machine_id" value="${machine.machine_id}">
+                            <button type="submit" class="btn btn-claim" onclick="return confirm('Are you sure you want to claim ${machine.machine_label}?');">
+                                Claim Now
+                            </button>
+                        </form>
+                    `;
+                } else if (machine.session_status === 'active') {
+                    // Jika sesi sedang aktif, tunjuk butang disabled
+                    btnHtml = `<button class="btn btn-end" disabled style="opacity: 0.6; cursor: not-allowed; margin-top: 15px;">In Use</button>`;
+                }
 
                 // Bina HTML kad
                 html += `
                     <div class="machine-card ${statusClass}">
                         <h3>${machine.machine_label}</h3>
                         <div class="status">${statusText}</div>
+                        ${btnHtml}
                     </div>
                 `;
             });
