@@ -271,7 +271,19 @@ include __DIR__ . '/../includes/header.php';
 <section style="margin-top: 35px;">
 
     <h2>Quick Actions</h2>
-
+<a href="machines.php"
+   style="
+       display: inline-block;
+       background: #2563eb;
+       color: white;
+       padding: 12px 20px;
+       border-radius: 6px;
+       text-decoration: none;
+       margin: 5px;
+       font-weight: bold;
+   ">
+    Manage Machines
+</a>
     <div style="
         display: flex;
         flex-wrap: wrap;
