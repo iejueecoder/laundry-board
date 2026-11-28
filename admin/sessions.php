@@ -10,6 +10,10 @@ require_admin();
 
 header('Cache-Control: no-store');
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 require_once __DIR__ . '/../config/db.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -177,11 +181,29 @@ include __DIR__ . '/../includes/header.php';
 
 ?>
 
+
 <h1>Manage Laundry Sessions</h1>
+
+<?php if (($_GET['success'] ?? '') === 'force_ended'): ?>
+
+    <p style="
+        background: #dcfce7;
+        color: #15803d;
+        padding: 15px;
+        border-radius: 6px;
+    " role="status">
+
+        Laundry session force-ended successfully.
+
+    </p>
+
+<?php endif; ?>
 
 <p>
     View and monitor all student laundry sessions.
 </p>
+
+
 
 <!-- ======================================
      FILTER AND SORT
@@ -324,6 +346,7 @@ include __DIR__ . '/../includes/header.php';
                     <th style="padding: 12px;">Expected End</th>
                     <th style="padding: 12px;">Actual End</th>
                     <th style="padding: 12px;">Status</th>
+                    <th style="padding: 12px;">Action</th>
                 </tr>
 
             </thead>
@@ -419,6 +442,72 @@ include __DIR__ . '/../includes/header.php';
                         </td>
 
                     </tr>
+
+<td style="padding: 12px;">
+
+    <?php if (in_array(
+        $session['laundry_status'],
+        ['active', 'expired'],
+        true
+    )): ?>
+
+        <form method="POST"
+              action="force_end.php"
+              onsubmit="return confirm('Force-end this session?');"
+              style="margin: 0;">
+
+            <input type="hidden"
+                   name="laundry_id"
+                   value="<?= (int) $session['laundry_id'] ?>">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="<?= escape_html(
+                       $_SESSION['csrf_token']
+                   ) ?>">
+
+            <label for="reason-<?= (int) $session['laundry_id'] ?>">
+                Reason:
+            </label>
+
+            <input type="text"
+                   id="reason-<?= (int) $session['laundry_id'] ?>"
+                   name="reason"
+                   placeholder="Enter reason"
+                   maxlength="100"
+                   required
+                   style="
+                       width: 180px;
+                       max-width: 100%;
+                       padding: 8px;
+                       margin: 5px 0;
+                   ">
+
+            <button type="submit"
+                    style="
+                        background: #dc2626;
+                        color: white;
+                        border: none;
+                        padding: 9px 15px;
+                        border-radius: 4px;
+                        cursor: pointer;
+                    ">
+
+                Force End
+
+            </button>
+
+        </form>
+
+    <?php else: ?>
+
+        <span style="color: #777;">
+            Closed
+        </span>
+
+    <?php endif; ?>
+
+</td>
 
                 <?php endforeach; ?>
 
