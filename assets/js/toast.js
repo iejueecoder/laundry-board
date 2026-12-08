@@ -1,28 +1,27 @@
-// Fungsi global untuk paparkan Toast Notification
+// Display a safe toast from fixed server-generated status messages.
 function showToast(message, type = 'success') {
-    // Cari container, kalau takde, cipta baru
     let container = document.getElementById('toast-container');
     if (!container) {
         container = document.createElement('div');
         container.id = 'toast-container';
         document.body.appendChild(container);
     }
-
-    // Cipta elemen toast
     const toast = document.createElement('div');
-    toast.className = `toast ${type}`;
+    const safeType = ['success','error','info'].includes(type) ? type : 'info';
+    toast.className = `toast ${safeType}`;
+    toast.setAttribute('role', safeType === 'error' ? 'alert' : 'status');
     toast.textContent = message;
-
-    // Masukkan ke dalam container
     container.appendChild(toast);
-
-    // Trigger animasi masuk
     setTimeout(() => toast.classList.add('show'), 10);
-
-    // Auto-hilang selepas 3 saat
     setTimeout(() => {
         toast.classList.remove('show');
-        // Buang dari DOM selepas animasi tamat
-        setTimeout(() => toast.remove(), 300); 
-    }, 3000);
+        setTimeout(() => toast.remove(), 300);
+    }, 6000);
 }
+document.addEventListener('DOMContentLoaded', () => {
+    // Only explicitly marked feedback; no untrusted HTML is injected.
+    document.querySelectorAll('[data-toast], .alert-success:not(#action-feedback), .alert-error:not(#action-feedback)').forEach(el => {
+        const msg = el.textContent.trim();
+        if (msg) showToast(msg, el.dataset.toast || (el.classList.contains('alert-error') ? 'error' : 'success'));
+    });
+});

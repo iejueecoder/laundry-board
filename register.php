@@ -6,23 +6,33 @@
 require 'config/db.php';
 require 'includes/auth.php';
 
-if (session_status() === PHP_SESSION_NONE) { session_start(); }
+require_once __DIR__ . '/includes/forms.php';
+header('Cache-Control: no-store');
+form_token();
 if (isset($_SESSION['user_id'])) {
-    header('Location: board.php');
+    header('Location: index.php');
     exit();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $fullname = trim($_POST['fullname']);
-    $email    = trim($_POST['email']);
-    $password = $_POST['password'];
+    form_require_post();
+    $fullname = form_text($_POST['fullname'] ?? '', 150);
+    $email = form_text($_POST['email'] ?? '', 254);
+    $password = $_POST['password'] ?? '';
+    if ($fullname === false || $email === false || !filter_var($email, FILTER_VALIDATE_EMAIL) || !is_string($password) || strlen($password) > 72 || strpos($password, "\0") !== false) {
+        form_redirect('register.php?error=invalid_input');
+    }
 
     if (empty($fullname) || empty($email) || empty($password)) {
         header('Location: register.php?error=empty_fields');
         exit();
     }
 
-    $result = register_user($conn, $fullname, $email, $password);
+    try { $result = register_user($conn, $fullname, $email, $password); }
+    catch (mysqli_sql_exception $e) {
+        if ((int)$e->getCode() === 1062) form_redirect('register.php?error=email_exists');
+        error_log('Registration error: ' . $e->getMessage()); form_redirect('register.php?error=system_error');
+    } catch (Throwable $e) { error_log('Registration error: ' . $e->getMessage()); form_redirect('register.php?error=system_error'); }
 
     if ($result === "success") {
         header('Location: login.php?registered=1');
@@ -47,6 +57,7 @@ include 'includes/header.php';
             <div class="alert alert-error">
                 <?php 
                     if ($_GET['error'] == 'email_exists') echo "Email is already registered. Try another.";
+                    elseif ($_GET['error'] == 'invalid_input') echo "Enter a valid name and email. Password must not exceed 72 bytes.";
                     elseif ($_GET['error'] == 'empty_fields') echo "Please fill in all fields.";
                     else echo "An error occurred. Please try again.";
                 ?>
@@ -54,6 +65,7 @@ include 'includes/header.php';
         <?php endif; ?>
 
         <form action="register.php" method="POST">
+            <input type="hidden" name="csrf_token" value="<?= form_escape(form_token()) ?>">
             <div class="form-group">
                 <label for="fullname">Full Name</label>
                 <input type="text" id="fullname" name="fullname" required placeholder="Enter your full name">

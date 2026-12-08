@@ -105,8 +105,7 @@ include __DIR__ . '/../includes/header.php';
 <h1>Manage Machines</h1>
 
 <p>
-    View and update the operational status
-    of laundry machines.
+    Add, edit, update and soft-delete laundry machine records.
 </p>
 
 <p>
@@ -115,35 +114,33 @@ include __DIR__ . '/../includes/header.php';
     </a>
 </p>
 
-<!-- SUCCESS MESSAGES -->
-
-<?php if (($_GET['success'] ?? '') === 'updated'): ?>
-
-    <p role="status" style="
-        background: #dcfce7;
-        color: #15803d;
-        padding: 15px;
-        border-radius: 6px;
-    ">
-
-        Machine status updated successfully.
-
-    </p>
-
-<?php elseif (($_GET['success'] ?? '') === 'unchanged'): ?>
-
-    <p role="status" style="
-        background: #dbeafe;
-        color: #1d4ed8;
-        padding: 15px;
-        border-radius: 6px;
-    ">
-
-        Machine status is already unchanged.
-
-    </p>
-
+<!-- Operation feedback (fixed messages; no raw URL content). -->
+<?php
+$successMessages = ['created'=>'Machine added successfully.', 'updated'=>'Machine details updated successfully.', 'unchanged'=>'No changes were needed.', 'deleted'=>'Machine removed successfully. Historical records are retained.'];
+$errorMessages = ['invalid_input'=>'Invalid machine ID, label or status.', 'duplicate_label'=>'This machine label already exists, including removed records.', 'not_found'=>'Machine not found or already removed.', 'active_session'=>'Cannot delete a machine with an active or overdue session.', 'system_error'=>'Unable to complete the operation. Please try again.'];
+$successKey = $_GET['success'] ?? '';
+$errorKey = $_GET['error'] ?? '';
+if (is_string($errorKey) && isset($errorMessages[$errorKey])): ?>
+    <div class="alert alert-error" role="alert" data-toast="error"><?= escape_html($errorMessages[$errorKey]) ?></div>
+<?php elseif (is_string($successKey) && isset($successMessages[$successKey])): ?>
+    <div class="alert alert-success" role="status" data-toast="success"><?= escape_html($successMessages[$successKey]) ?></div>
 <?php endif; ?>
+
+<section class="machine-add-panel">
+    <h2>Add Machine</h2>
+    <form method="POST" action="machine_create.php">
+        <input type="hidden" name="csrf_token" value="<?= escape_html($_SESSION['csrf_token']) ?>">
+        <label for="new-label">Machine Label</label>
+        <input id="new-label" type="text" name="machine_label" maxlength="100" required placeholder="e.g. Machine 7">
+        <label for="new-status">Operational Status</label>
+        <select id="new-status" name="machine_status" required>
+            <?php foreach ($statusSettings as $key => $setting): ?>
+                <option value="<?= escape_html($key) ?>"><?= escape_html($setting['label']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <button class="btn btn-claim" type="submit">Add Machine</button>
+    </form>
+</section>
 
 <!-- MACHINE RECORDS -->
 
@@ -307,7 +304,7 @@ include __DIR__ . '/../includes/header.php';
 
                             <form method="POST"
                                   action="machine_update.php"
-                                  onsubmit="return confirm('Update machine status?');"
+                                  onsubmit="return confirm('Update machine details?');"
                                   style="margin: 0;">
 
                                 <input type="hidden"
@@ -320,6 +317,8 @@ include __DIR__ . '/../includes/header.php';
                                            $_SESSION['csrf_token']
                                        ) ?>">
 
+                                <label for="label-<?= (int) $machine['machine_id'] ?>">Machine Label:</label>
+                                <input id="label-<?= (int) $machine['machine_id'] ?>" class="machine-label-input" type="text" name="machine_label" maxlength="100" required value="<?= escape_html($machine['machine_label']) ?>">
                                 <label for="status-<?= (int) $machine['machine_id'] ?>">
                                     New Status:
                                 </label>
@@ -363,11 +362,19 @@ include __DIR__ . '/../includes/header.php';
                                             cursor: pointer;
                                         ">
 
-                                    Update Status
+                                    Save Changes
 
                                 </button>
 
                             </form>
+                            <form method="POST" action="machine_delete.php" onsubmit="return confirm('Remove this machine? Its historical records will be retained.');">
+                                <input type="hidden" name="machine_id" value="<?= (int) $machine['machine_id'] ?>">
+                                <input type="hidden" name="csrf_token" value="<?= escape_html($_SESSION['csrf_token']) ?>">
+                                <button type="submit" class="btn btn-end">Delete Machine</button>
+                            </form>
+                            <?php if (in_array($machine['session_status'], ['active','expired'], true)): ?>
+                                <small>Active or overdue sessions block deletion.</small>
+                            <?php endif; ?>
 
                         </td>
 

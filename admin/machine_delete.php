@@ -1,41 +1,32 @@
 <?php
-// Data masuk: $_POST['machine_id']
-// Table terlibat: machine (UPDATE soft-delete), laundry (SELECT semak sesi aktif)
-// Redirect: Ke admin/machines.php (bukan fail ni, sebab ni adalah handler)
-
-require '../includes/guard.php';
+// Data masuk: $_POST['machine_id'], $_POST['csrf_token'].
+// Table terlibat: machine (SELECT FOR UPDATE, UPDATE), laundry (SELECT).
+// Redirect: machines.php with success/error.
+require_once __DIR__ . '/../includes/guard.php';
 require_admin();
-require '../config/db.php';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['machine_id'])) {
-    $machine_id = (int)$_POST['machine_id'];
-
-    // 1. Semak jika ada sesi aktif atau expired pada mesin ini
-    $check_stmt = $conn->prepare("SELECT laundry_id FROM laundry WHERE laundry_machine_id = ? AND laundry_active_marker = 1");
-    $check_stmt->bind_param("i", $machine_id);
-    $check_stmt->execute();
-    $check_result = $check_stmt->get_result();
-
-    if ($check_result->num_rows > 0) {
-        // Tak boleh delete jika ada sesi aktif
-        header("Location: /laundry-board/admin/machines.php?error=active_session");
-        exit();
-    }
-    $check_stmt->close();
-
-    // 2. Jika tiada sesi aktif, buat soft-delete (UPDATE machine_delete)
-    $stmt = $conn->prepare("UPDATE machine SET machine_delete = NOW() WHERE machine_id = ?");
-    $stmt->bind_param("i", $machine_id);
-    
-    if ($stmt->execute()) {
-        header("Location: /laundry-board/admin/machines.php?msg=deleted");
-    } else {
-        header("Location: /laundry-board/admin/machines.php?error=system_error");
-    }
-    $stmt->close();
-} else {
-    // Jika bukan POST, tendang balik ke page machines
-    header("Location: /laundry-board/admin/machines.php");
+require_once __DIR__ . '/../includes/forms.php';
+form_require_post();
+$id = form_positive_id($_POST['machine_id'] ?? '');
+if ($id === false) form_redirect('machines.php?error=invalid_input');
+$started = false;
+try {
+    require_once __DIR__ . '/../config/db.php';
+    $conn->begin_transaction(); $started = true;
+    // The same machine lock is used by claim.php; no claim can interleave with deletion.
+    $stmt = $conn->prepare('SELECT machine_id FROM machine WHERE machine_id = ? AND machine_delete IS NULL FOR UPDATE');
+    $stmt->bind_param('i', $id); $stmt->execute();
+    $found = $stmt->get_result()->num_rows === 1; $stmt->close();
+    if (!$found) { $conn->rollback(); form_redirect('machines.php?error=not_found'); }
+    $stmt = $conn->prepare('SELECT laundry_id FROM laundry WHERE laundry_machine_id = ? AND laundry_active_marker = 1 LIMIT 1');
+    $stmt->bind_param('i', $id); $stmt->execute();
+    $occupied = $stmt->get_result()->num_rows > 0; $stmt->close();
+    if ($occupied) { $conn->rollback(); form_redirect('machines.php?error=active_session'); }
+    $stmt = $conn->prepare('UPDATE machine SET machine_delete = NOW(), machine_update = NOW() WHERE machine_id = ? AND machine_delete IS NULL');
+    $stmt->bind_param('i', $id); $stmt->execute(); $stmt->close();
+    $conn->commit(); $started = false;
+    form_redirect('machines.php?success=deleted');
+} catch (mysqli_sql_exception $e) {
+    if ($started) { try { $conn->rollback(); } catch (Throwable $ignored) { error_log('Machine delete rollback failed.'); } }
+    error_log('Machine delete error: ' . $e->getMessage());
+    form_redirect('machines.php?error=system_error');
 }
-exit();
-?>

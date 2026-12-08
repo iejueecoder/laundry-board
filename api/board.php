@@ -71,7 +71,7 @@ try {
 
         WHERE m.machine_delete IS NULL
 
-        ORDER BY m.machine_label ASC
+        ORDER BY m.machine_id ASC
     ");
 
     $stmt->bind_param("i", $userId);

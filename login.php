@@ -6,22 +6,29 @@
 require 'config/db.php';
 require 'includes/auth.php';
 
-if (session_status() === PHP_SESSION_NONE) { session_start(); }
+require_once __DIR__ . '/includes/forms.php';
+header('Cache-Control: no-store');
+form_token();
 if (isset($_SESSION['user_id'])) {
-    header('Location: board.php'); 
+    header('Location: index.php'); 
     exit();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
+    form_require_post();
+    $email = form_text($_POST['email'] ?? '', 254);
+    $password = $_POST['password'] ?? '';
+    if ($email === false || !filter_var($email, FILTER_VALIDATE_EMAIL) || !is_string($password) || strlen($password) > 4096) {
+        form_redirect('login.php?error=invalid');
+    }
 
     if (empty($email) || empty($password)) {
         header('Location: login.php?error=empty');
         exit();
     }
 
-    $role = login_user($conn, $email, $password);
+    try { $role = login_user($conn, $email, $password); }
+    catch (Throwable $e) { error_log('Login error: ' . $e->getMessage()); form_redirect('login.php?error=system_error'); }
 
     if ($role === 'student') {
         header('Location: board.php');
@@ -62,6 +69,7 @@ include 'includes/header.php';
         <?php endif; ?>
 
         <form action="login.php" method="POST">
+            <input type="hidden" name="csrf_token" value="<?= form_escape(form_token()) ?>">
             <div class="form-group">
                 <label for="email">Email Address</label>
                 <input type="email" id="email" name="email" required placeholder="Enter your email">
