@@ -28,6 +28,7 @@ function login_user($conn, $email, $password) {
         $user = $result->fetch_assoc();
         if (password_verify($password, $user['user_pass'])) {
             session_regenerate_id(true);
+            unset($_SESSION['csrf_token']);
             $_SESSION['user_id'] = $user['user_id'];
             $_SESSION['user_role'] = $user['user_role'];
             return $user['user_role'];

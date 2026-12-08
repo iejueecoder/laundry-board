@@ -2,7 +2,7 @@
 // Data masuk: $_SESSION
 // Table terlibat: Tiada
 // Redirect: Tiada
-if (session_status() === PHP_SESSION_NONE) { session_start(); }
+require_once __DIR__ . '/forms.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -10,8 +10,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kolej Laundry Board</title>
-    <link rel="stylesheet" href="/laundry-board/assets/css/style.css">
-    <script src="/laundry-board/assets/js/toast.js"></script>
+    <link rel="stylesheet" href="/laundry-board/assets/css/style.css?v=20261208">
+    <script src="/laundry-board/assets/js/toast.js?v=20261208"></script>
 </head>
 <body>
 
@@ -36,8 +36,8 @@ if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
         <div class="user-info">
             <?php if (isset($_SESSION['user_id'])): ?>
-                Role: <strong><?php echo ucfirst($_SESSION['user_role']); ?></strong> | 
-                <a href="/laundry-board/logout.php" class="btn-logout">Logout</a>
+                Role: <strong><?php echo form_escape(ucfirst($_SESSION['user_role'] ?? '')); ?></strong> | 
+                <form method="POST" action="/laundry-board/logout.php" class="logout-form"><input type="hidden" name="csrf_token" value="<?= form_escape(form_token()) ?>"><button type="submit" class="btn-logout">Logout</button></form>
             <?php else: ?>
                 <a href="/laundry-board/login.php">Login</a>
                 <a href="/laundry-board/register.php">Register</a>
